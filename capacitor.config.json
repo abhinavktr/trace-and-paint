@@ -1,0 +1,17 @@
+{
+  "appId": "com.abhi.traceandpaint",
+  "appName": "Trace & Paint",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#6ec3ff",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": false,
+      "backgroundColor": "#6ec3ff",
+      "showSpinner": false
+    }
+  }
+}

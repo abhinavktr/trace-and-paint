@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#6ec3ff">
+<title>Trace and Paint</title>
+<style>
+@font-face{font-family:"Baloo 2";font-weight:700;font-display:swap;src:url(fonts/baloo-2-700.woff2) format("woff2")}
+@font-face{font-family:"Baloo 2";font-weight:800;font-display:swap;src:url(fonts/baloo-2-800.woff2) format("woff2")}
+:root{--bg:#6ec3ff;--bg2:#9ad6ff;--board:#fff;--pink:#ff4f9a;--sun:#ffd23f;--shadow:#3d8fd1;--ink:#1a1a2e;
+  --st:max(14px,env(safe-area-inset-top),var(--safe-area-inset-top,0px));--sb:max(18px,env(safe-area-inset-bottom),var(--safe-area-inset-bottom,0px))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+body{background:radial-gradient(circle at 20% 10%,var(--bg2),var(--bg) 60%);color:var(--ink);font:700 17px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.app{max-width:560px;height:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding:var(--st) max(4vw,12px) var(--sb)}
+.top{display:flex;align-items:center;gap:8px}
+.btn{width:52px;height:52px;border:0;border-radius:16px;background:var(--sun);box-shadow:0 5px 0 #d9a400;display:grid;place-items:center;cursor:pointer;flex:none;padding:0}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #d9a400}
+.btn.pink{background:var(--pink);box-shadow:0 5px 0 #c42d72}
+.btn.white{background:#fff;box-shadow:0 5px 0 var(--shadow)}
+.btn svg{width:28px;height:28px}
+.title{flex:1;text-align:center}
+.title b{display:block;font-size:clamp(24px,7vw,34px);font-weight:800;line-height:1.05;color:#fff;text-shadow:0 3px 0 var(--shadow)}
+.chip{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:2px 16px;border-radius:999px;background:#fff;font-size:19px;box-shadow:0 4px 0 var(--shadow)}
+.chip svg{width:26px;height:26px}
+.stage{flex:1;display:grid;place-items:center;min-height:0}
+.board{position:relative;background:var(--board);border-radius:28px;box-shadow:0 8px 0 var(--shadow);aspect-ratio:1/1;width:min(100%,100cqh);max-height:100%;overflow:hidden}
+.stage{container-type:size}
+#pad{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#pencil{position:absolute;width:60px;height:60px;pointer-events:none;left:0;top:0;transform:translate(-6px,-54px);opacity:0;transition:opacity .2s}
+.tray{min-height:96px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;align-content:center}
+.meter{flex:1;height:26px;border-radius:999px;background:#fff;box-shadow:0 4px 0 var(--shadow);overflow:hidden;position:relative}
+.meter i{position:absolute;inset:0 auto 0 0;width:0;background:repeating-linear-gradient(45deg,var(--pink) 0 14px,#ff76b1 14px 28px);border-radius:999px;transition:width .2s}
+.say{width:100%;text-align:center;color:#fff;font-size:20px;line-height:1.15;text-shadow:0 2px 0 var(--shadow)}
+.sw{width:46px;height:46px;border-radius:50%;border:4px solid #fff;box-shadow:0 4px 0 var(--shadow);cursor:pointer;transition:transform .15s;padding:0}
+.sw.on{transform:scale(1.18);border-color:var(--ink)}
+.go{border:0;border-radius:999px;padding:8px 28px;min-height:52px;font:800 22px "Baloo 2",sans-serif;background:var(--pink);color:#fff;box-shadow:0 5px 0 #c42d72;cursor:pointer}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #c42d72}
+.veil{position:fixed;inset:0;background:rgba(20,16,50,.55);display:none;place-items:center;padding:16px;z-index:5}
+.veil.show{display:grid}
+.card{background:#fff;border-radius:28px;padding:22px;width:min(520px,100%);max-height:calc(100% - 20px);overflow:auto;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.25)}
+.card h2{margin:0 0 8px;font-size:34px;font-weight:800;line-height:1.05}
+.stars{display:flex;justify-content:center;gap:6px;margin:6px 0 16px}
+.stars svg{width:58px;height:58px}
+.win .stars svg{animation:pop .45s cubic-bezier(.3,1.6,.5,1) both}
+.win .stars svg:nth-child(2){animation-delay:.15s}.win .stars svg:nth-child(3){animation-delay:.3s}
+@keyframes pop{from{transform:scale(0)}}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.tile{border:0;border-radius:20px;background:#eaf6ff;padding:8px 6px 4px;cursor:pointer;font:700 15px "Baloo 2",sans-serif;color:var(--ink);box-shadow:0 4px 0 #b6dcf7}
+.tile svg{width:100%;aspect-ratio:1/1;display:block}
+.tile .s{font-size:15px;color:#e0a800;min-height:20px}
+.tile[disabled]{opacity:.45}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:6;width:100%;height:100%}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <button class="btn white" id="bLevels" aria-label="Choose level"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2" fill="#6ec3ff"/><rect x="13" y="3" width="8" height="8" rx="2" fill="#ff4f9a"/><rect x="3" y="13" width="8" height="8" rx="2" fill="#ffd23f"/><rect x="13" y="13" width="8" height="8" rx="2" fill="#7bd88f"/></svg></button>
+    <button class="btn" id="bSound" aria-label="Sound on or off"></button>
+    <div class="title"><b id="lvl">Level 1</b><span class="chip"><span id="name">Circle</span><svg id="chipIcon" viewBox="0 0 400 400"></svg></span></div>
+    <button class="btn pink" id="bRestart" aria-label="Start again"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 1 1 1 7"/><path d="M4 3v6h6"/></svg></button>
+  </div>
+  <div class="stage"><div class="board" id="board">
+    <svg id="pad" viewBox="0 0 400 400" aria-label="Drawing board">
+      <path id="fill" fill="transparent" style="transition:fill .5s"/>
+      <path id="dots" fill="none" stroke="#b9b9c9" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 16"/>
+      <path id="done" fill="none" stroke="#1a1a2e" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" opacity="0" style="transition:opacity .4s"/>
+      <g id="ink" fill="none" stroke="#1a1a2e" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" style="transition:opacity .4s"></g>
+      <g id="face" opacity="0" style="transition:opacity .5s"></g>
+      <g id="start"></g>
+      <circle id="hintDot" r="12" fill="#ff4f9a" opacity="0"/>
+      <path id="probe" fill="none"/>
+    </svg>
+    <svg id="pencil" viewBox="0 0 60 60" aria-hidden="true"><g transform="rotate(35 30 30)"><rect x="22" y="2" width="16" height="40" rx="3" fill="#ffd23f" stroke="#1a1a2e" stroke-width="2.5"/><rect x="22" y="2" width="16" height="8" rx="3" fill="#ff8fbf" stroke="#1a1a2e" stroke-width="2.5"/><path d="M22 42 L30 58 L38 42 Z" fill="#ffe2b8" stroke="#1a1a2e" stroke-width="2.5" stroke-linejoin="round"/><path d="M27.5 53 L30 58 L32.5 53 Z" fill="#1a1a2e"/></g></svg>
+  </div></div>
+  <div class="tray" id="tray"></div>
+</div>
+<div class="veil win" id="vWin"><div class="card"><h2 id="winTitle">Great job!</h2><div class="stars" id="winStars"></div><button class="go" id="bNext">Next shape</button></div></div>
+<div class="veil" id="vLevels"><div class="card"><h2>Pick a shape</h2><div class="grid" id="grid"></div><p style="margin:14px 0 0"><button class="go" id="bClose">Close</button></p></div></div>
+<canvas id="fx"></canvas>
+<script src="game.js"></script>
+</body>
+</html>
