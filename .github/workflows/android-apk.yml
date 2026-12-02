@@ -16,7 +16,8 @@ jobs:
         with: { node-version: 24, cache: npm }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
-      - uses: android-actions/setup-android@v3
+      # GitHub's Ubuntu runners ship with the Android SDK; add the platform this app targets.
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" > /dev/null || true
       - run: npm ci
       - run: npm run sync
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug --no-daemon
